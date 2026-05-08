@@ -20,10 +20,13 @@ class Node:
     def schedule(self, delay, fn, *a): self.net.loop.schedule(delay, fn, *a)
 
 class WirelessNetwork:
-    def __init__(self, loop, tx_range=1.6, loss=0.02, tx_time=0.5, seed=42, verbose=True):
+    def __init__(self, loop, tx_range=1.6, loss=0.02, tx_time=0.5, seed=42, verbose=True, loss_allowed=True):
         self.loop, self.R, self.loss, self.tx = loop, tx_range, loss, tx_time
         self.verbose, self.rng = verbose, random.Random(seed)
         self.nodes, self.pos, self._txs, self._mid = {}, {}, [], 0
+
+        self.loss_allowed = loss_allowed
+
     def add_node(self, n, x, y): self.nodes[n.nid] = n; self.pos[n.nid] = (x, y); n.net = self
     def log(self, s):
         if self.verbose: print(f"[{self.loop.time:.2f}] {s}")
@@ -44,6 +47,11 @@ class WirelessNetwork:
         if not any(m == mid for m, *_ in self._txs): return
         d = self.dist(sender, recv)
         if not self.loss and d > self.R: return
-        if self.loss and self.rng.random() > (1-self.loss)/(1+math.exp(4/self.R*(d-2*self.R))): return
+        if self.loss_allowed and self.loss and self.rng.random() > (1-self.loss)/(1+math.exp(4/self.R*(d-2*self.R))): return
+        # if self.loss and self.rng.random() > (1-self.loss)/(1+math.exp(4/self.R*(d-2*self.R))): return
         self.log(f"{recv} <- {sender}: {msg}")
         self.nodes[recv].on_receive(msg, sender)
+    
+    def set_loss_allowed(self, allowed):
+        # allowed values: True for allowed or False for not allowed
+        self.loss_allowed = allowed
