@@ -126,67 +126,83 @@ if __name__ == '__main__':
 
     parser = argparse.ArgumentParser(description='Evaluate AODV protocols with mobility')
     parser.add_argument('--packets', type=int, default=50, help='Number of packets to send')
-    parser.add_argument('--nodes', type=int, default=50, help='Number of nodes')
     parser.add_argument('--speed', type=float, default=1.0, help='Node speed (m/s)')
     parser.add_argument('--area', type=int, default=10, help='Area size (square)')
     parser.add_argument('--model', default='waypoint', choices=['waypoint', 'walk'],
                        help='Mobility model')
-    parser.add_argument('--seed', type=int, default=42, help='Random seed')
+    parser.add_argument('--output', type=str, default='examples/aodv_mobility_evaluation.log',
+                       help='Output log file')
 
     args = parser.parse_args()
 
-    results = []
+    # Experiment parameters
+    node_counts = [10, 15, 30, 50]
+    seeds = [42 + i * 100 for i in range(10)]
 
-    # Evaluate AODV
+    all_results = []
+
     print("\n" + "="*70)
-    print("MOBILE AODV EVALUATION")
+    print("MOBILE AODV MULTI-EXPERIMENT EVALUATION")
     print("="*70)
-    result_aodv = evaluate_mobile_protocol(
-        "AODV (Hop-count)",
-        AODVNode,
-        num_packets=args.packets,
-        mobility_model=args.model,
-        speed=args.speed,
-        area_size=args.area,
-        num_nodes=args.nodes,
-        seed=args.seed
-    )
-    results.append(result_aodv)
+    print(f"Node counts: {node_counts}")
+    print(f"Seeds: {seeds}")
+    print(f"Total experiments: {len(node_counts) * len(seeds) * 2} (AODV + AODV-ETX)")
+    print(f"Output file: {args.output}")
 
-    # Evaluate AODV-ETX
-    print("\n" + "="*70)
-    print("MOBILE AODV-ETX EVALUATION")
-    print("="*70)
-    result_etx = evaluate_mobile_protocol(
-        "AODV-ETX (Link quality)",
-        AODVETXNode,
-        num_packets=args.packets,
-        mobility_model=args.model,
-        speed=args.speed,
-        area_size=args.area,
-        num_nodes=args.nodes,
-        seed=args.seed
-    )
-    results.append(result_etx)
+    # Run experiments for each combination
+    for num_nodes in node_counts:
+        for seed in seeds:
+            print(f"\n{'='*70}")
+            print(f"Experiment: nodes={num_nodes}, seed={seed}")
+            print(f"{'='*70}")
 
-    # Comparison summary
+            # Evaluate AODV
+            result_aodv = evaluate_mobile_protocol(
+                "AODV (Hop-count)",
+                AODVNode,
+                num_packets=args.packets,
+                mobility_model=args.model,
+                speed=args.speed,
+                area_size=args.area,
+                num_nodes=num_nodes,
+                seed=seed
+            )
+
+            # Evaluate AODV-ETX
+            result_etx = evaluate_mobile_protocol(
+                "AODV-ETX (Link quality)",
+                AODVETXNode,
+                num_packets=args.packets,
+                mobility_model=args.model,
+                speed=args.speed,
+                area_size=args.area,
+                num_nodes=num_nodes,
+                seed=seed
+            )
+
+            all_results.append({
+                'nodes': num_nodes,
+                'seed': seed,
+                'aodv_ratio': result_aodv['delivery_ratio'],
+                'etx_ratio': result_etx['delivery_ratio']
+            })
+
+    # Write results to log file
+    with open(args.output, 'w') as f:
+        f.write("node seed AODV ETX\n")
+        for r in all_results:
+            f.write(f"{r['nodes']} {r['seed']} {r['aodv_ratio']:.2f} {r['etx_ratio']:.2f}\n")
+
     print(f"\n{'='*70}")
-    print("COMPARISON SUMMARY")
+    print("ALL EXPERIMENTS COMPLETED")
     print(f"{'='*70}")
-    print(f"Scenario: {args.nodes} nodes, {args.model} mobility, speed={args.speed}m/s")
-    print(f"\n{'Protocol':<25} {'Sent':<8} {'Received':<10} {'Delivery%':<12} {'Forwarded':<10}")
-    print(f"{'-'*70}")
-    for r in results:
-        print(f"{r['protocol']:<25} {r['sent']:<8} {r['received']:<10} "
-              f"{r['delivery_ratio']:<12.2f} {r['total_forwarded']:<10}")
+    print(f"Results written to: {args.output}")
 
-    if len(results) == 2:
-        improvement = results[1]['delivery_ratio'] - results[0]['delivery_ratio']
-        print(f"\nDelivery ratio improvement (ETX vs Hop-count): {improvement:+.2f}%")
-
-        if improvement > 0:
-            print(f"✓ AODV-ETX performs better in mobile scenario")
-        elif improvement < 0:
-            print(f"✗ AODV performs better in mobile scenario")
-        else:
-            print(f"= Both protocols perform equally")
+    # Summary statistics
+    print(f"\nSummary by node count:")
+    for num_nodes in node_counts:
+        node_results = [r for r in all_results if r['nodes'] == num_nodes]
+        avg_aodv = sum(r['aodv_ratio'] for r in node_results) / len(node_results)
+        avg_etx = sum(r['etx_ratio'] for r in node_results) / len(node_results)
+        print(f"  {num_nodes} nodes: AODV={avg_aodv:.2f}%, ETX={avg_etx:.2f}%, "
+              f"improvement={avg_etx - avg_aodv:+.2f}%")

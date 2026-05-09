@@ -1,33 +1,38 @@
-# AODV-ETX Enhanced AODV using Expected Transmission Count (ETX) for link-quality-aware routing
+# AODV-ETX: Enhanced AODV using Expected Transmission Count (ETX) for Link-Quality-Aware Routing
 
 ## Overview
 
-This project implements and compares two AODV routing protocol variants:
+This project implements Enhanced AODV using Expected Transmission Count (ETX) for link-quality-aware routing and compares it with AODV routing protocol based on hop-count.
 
-- **AODV (Hop-count)** - Traditional AODV using minimum hop count
-- **AODV-ETX** - Enhanced AODV using Expected Transmission Count (ETX) for link-quality-aware routing
+The implementation demonstrates how link-quality metrics can significantly improve packet delivery in wireless ad-hoc networks by avoiding unreliable links that hop-count-based routing may inadvertently select.
 
 ## Project Structure
 
 ```
 PyWiSim/
 ├── pywisim.py              # Core simulation engine
-├── mobility.py             # Mobility models
-├── encounter.py            # Encounter detection
-└── examples/
-    ├── aodv.py                      # AODV implementation
-    ├── aodv_etx.py                  # AODV-ETX implementation
-    ├── aodv_evaluation.py           # Static topology evaluation
-    ├── aodv_mobility_evaluation.py  # Mobile scenario evaluation
-    └── aodv_random_topology.py      # Random static topology evaluation
+├── mobility.py             # Mobility models (Random Waypoint, Random Walk)
+├── encounter.py            # Encounter detection for mobile scenarios
+├── examples/
+│   ├── aodv.py                      # AODV implementation
+│   ├── aodv_etx.py                  # AODV-ETX implementation
+│   ├── aodv_evaluation.py           # Static topology evaluation
+│   ├── aodv_mobility_evaluation.py  # Mobile scenario evaluation
+│   └── aodv_random_topology.py      # Random static topology evaluation
+└── viz/
+    ├── aodv_eva_viz.py              # Visualization for static topology
+    ├── aodv_rand_eva_viz.py         # Visualization for random topology
+    └── aodv_mob_eva_viz.py          # Visualization for mobile scenario
 ```
 
 ## Key Features
 
-- Distance-dependent packet loss using sigmoidal delivery probability
-- Route discovery (RREQ/RREP) and data forwarding
-- ETX-based route selection for improved reliability
-- Mobility support (Random Waypoint, Random Walk)
+- **Realistic Wireless Channel Model**: Distance-dependent packet loss using sigmoidal delivery probability
+- **AODV Protocol Implementation**: Complete route discovery (RREQ/RREP) and data forwarding
+- **ETX-Based Route Selection**: Link-quality-aware routing for improved reliability
+- **Mobility Support**: Random Waypoint and Random Walk mobility models
+- **Comprehensive Evaluation**: Static, random, and mobile topology scenarios
+- **Visualization Tools**: Publication-ready plots for performance analysis
 
 ## Usage
 
@@ -42,14 +47,26 @@ python examples/aodv_etx.py
 
 ### Run Evaluations
 ```bash
-# Static topology comparison
+# Static topology comparison (A--B--C linear topology)
 python examples/aodv_evaluation.py
 
-# Random static topology evaluation, change parameters in the script as needed, like NUM_NODES, TX_RANGE, etc.
+# Random static topology evaluation
 python examples/aodv_random_topology.py
 
 # Mobile scenario evaluation
-python examples/aodv_mobility_evaluation.py --nodes 10 --packets 50
+python examples/aodv_mobility_evaluation.py
+```
+
+### Generate Visualizations
+```bash
+# Visualize static topology results
+python viz/aodv_eva_viz.py
+
+# Visualize random topology results
+python viz/aodv_rand_eva_viz.py
+
+# Visualize mobile scenario results
+python viz/aodv_mob_eva_viz.py
 ```
 
 ### Wireless Channel Model
@@ -61,37 +78,11 @@ ETX = 1 / P_success(d)
 
 ## Evaluation Results
 
-### Evaluation metrics:
-Packet Delivery Ratio (PDR) is calculated as:
+### Evaluation Metrics
+
+**Packet Delivery Ratio (PDR)** is calculated as:
 $$
 PDR = \frac{\text{Number of packets successfully delivered}}{\text{Number of packets sent}} \times 100\%
 $$
 
-### Static Topology (A--B--C)
-| Protocol | Delivery Ratio |
-|----------|----------------|
-| AODV (Hop-count) | 8% |
-| AODV-ETX (Link quality) | 88% |
-
-### Random Static Topology
-#### Hops
-| Protocol | 10 | 15 | 30 | 50 |
-| -------- | -- | -- | -- | -- |
-| AODV     | 1  | 1  | 1  | 1  |
-| AODV-ETX | 1  | 2  | 1  | 2  |
-
-#### Packet Delivery Ratio
-| Protocol | 10  | 15     | 30     | 50  |
-| -------- | --- | ------ | ------ | --- |
-| AODV     | 94% | 30.00% | 44.00% | 0%  |
-| AODV-ETX | 94% | 74.00% | 44.00% | 62% |
-
-
-### Mobile Scenario
-| Protocol | 15 nodes | 30 nodes | 50 nodes |
-| -------- | -------- | -------- | -------- |
-| AODV     | 80%      | 74%      | 60%      |
-| AODV-ETX | 80%      | 92%      | 54%      |
-
-
-**Conclusion:** AODV-ETX achieves higher PDR by avoiding unreliable links that hop-count-based routing may inadvertently select. Under mobility conditions, however, this advantage diminishes, as ETX estimates computed at route discovery time become stale in dynamic topologies.
+PDR measures the reliability of the routing protocol under different network conditions and topologies.
